@@ -1,3 +1,4 @@
+
 name: Build FerozGann APK
 
 on:
@@ -9,12 +10,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -24,20 +29,30 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Android SDK Path
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
 
       - name: Install SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Extract Android Project
-        run: unzip -o Gann_Square_of_9_Android_Studio_Project.zip
+        run: |
+          unzip -o Gann_Square_of_9_Android_Studio_Project.zip
 
       - name: Build APK
-        run: gradle -p GannSquareOf9Android assembleDebug
+        run: |
+          gradle -p GannSquareOf9Android assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FerozGann-Square-of-9-APK
           path: GannSquareOf9Android/app/build/outputs/apk/debug/app-debug.apk
+          
